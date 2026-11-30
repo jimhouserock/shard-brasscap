@@ -19,7 +19,9 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const BASELINE = '.githooks/chunk-param-guard.baseline.json';
-const SELF = new Set(['.githooks/chunk-param-guard.mjs', BASELINE, 'src/test/.kit/chunk-param-guard.test.mjs']);
+// The prod-title guard's test (agent-sync stamps it) names the `?chunk=` addresses that guard refuses: a new repo's
+// first push was refused on it (meta showcase plan SC1, 2026-11-29).
+const SELF = new Set(['.githooks/chunk-param-guard.mjs', BASELINE, 'src/test/.kit/chunk-param-guard.test.mjs', '.agents/hooks/test/prod-title-guard.test.mjs']);
 const SKIP = ['project/', 'leftover/', 'budgets/calibration-reports/', 'node_modules/'];
 /** What a repo with no baseline gets: 'enforce' since CHUNK-PARAM-REMOVAL CP24 (was 'report' until M3 closed). */
 export const MISSING_BASELINE = 'enforce';
