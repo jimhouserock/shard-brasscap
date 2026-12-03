@@ -1,8 +1,8 @@
 # Developing shard-brasscap
 
-Brasscap Mesa's shard source (meta SHARD-SOURCE SS3, J342), moved
+Brasscap Mesa's shard source (meta SHARD-SOURCE SS3; Jake, 2026-11-13), moved
 out of shard-format's `corpus/brasscap-mesa/`. One shard, at `src/`
-(J317); the kit's tooling is in `kit/` (J329).
+(Jake, 2026-11-12); the kit's tooling is in `kit/` (Jake, 2026-11-13).
 
 ## Commands
 
@@ -32,7 +32,7 @@ out of shard-format's `corpus/brasscap-mesa/`. One shard, at `src/`
   the subjects as authored bytes, and lets sharddev cook the canyon
   world, the gate (`sources/gate.as`) and the Dust Wyrm's decision
   script (`behaviour/wyrm.as`).
-- Brasscap keeps its slug, `brasscap-mesa`, and its state ids (J197).
+- Brasscap keeps its slug, `brasscap-mesa`, and its state ids (Jake, 2026-11-08).
 - shard-format keeps an exported shard file of a pinned commit of this
   repo for its smoke tests (SS4); nothing here depends on it.
 
