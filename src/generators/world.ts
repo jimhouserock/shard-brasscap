@@ -285,7 +285,7 @@ function signpost(b: Batch, signs: THREE.Group, x: number, z: number, ry: number
 function shootTarget(b: Batch, x: number, z: number): void {
   b.add(box(0.1, 1.3, 0.1, PAL.woodDark, x, 0.65, z));
   const rings = ['#f3ece0', '#c8352a', '#f3ece0', '#c8352a'];
-  rings.forEach((c, i) => b.add(cyl(0.42 - i * 0.1, 0.42 - i * 0.1, 0.05 + i * 0.01, 14, c, x, 1.45, z, { rx: Math.PI / 2 })));
+  rings.forEach((c, i) => { b.add(cyl(0.42 - i * 0.1, 0.42 - i * 0.1, 0.05 + i * 0.01, 14, c, x, 1.45, z, { rx: Math.PI / 2 })); });
 }
 
 // Lift the last n parts of a batch by dy (used for props set on the camp 2 ledge).
