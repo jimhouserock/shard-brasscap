@@ -12,17 +12,6 @@
       "triangles": 760
     },
     {
-      "compressed": 731,
-      "critical": false,
-      "decoded": 731,
-      "dependencies": [],
-      "draws": 0,
-      "gpu": 0,
-      "hash": "24a4d4c1292677b1c984b5c0d3497ae2929528bf511df475f80cc20945bb08ec",
-      "kind": "wasm",
-      "triangles": 0
-    },
-    {
       "compressed": 92132,
       "critical": false,
       "decoded": 96072,
@@ -71,7 +60,6 @@
   ],
   "library": [
     "1265f3d51b78d5d3ee04115e0c5c4a6c5ba6171d8a523cce8cdc7e237b4c0c02",
-    "24a4d4c1292677b1c984b5c0d3497ae2929528bf511df475f80cc20945bb08ec",
     "24f9098ec8408090fbb2b5ffb9febefc17f0e2866032166c706958f4e8a8bbe4",
     "3642bce8cc63891c96762dc82890d36921fa68c73a0204a909cd786e54a03c24",
     "7a5b84e480dc572f439378039be97db343d5bf9d2d848bbbf5f9593253861e8a",
@@ -80,8 +68,8 @@
   "critical": [],
   "budgets": {
     "library": {
-      "compressed": 851822,
-      "resident": 26949957
+      "compressed": 851091,
+      "resident": 26949226
     },
     "sim": {
       "compressed": 0,

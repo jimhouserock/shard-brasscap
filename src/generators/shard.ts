@@ -1,7 +1,8 @@
 // Brasscap Mesa's shard source (meta SHARD-SOURCE AP16): the canyon is three.js scene source (generators/, brasscap-cleanroom
 // e311139 on the sdk's scene API), and the gameplay is the data shard's (SS3): the authored rows are rows/ (one file per
-// shardfile section), the gate's behaviour is sources/gate.as, and the subjects (lever rifle, Dust Wyrm) are the GLBs and
-// skin files the tools/ generators write into sources/; the tin bandit is a `world.creature` (generators/bandit.ts).
+// shardfile section), the gate's and sand ring's scripts are sources/*.as (generators/scripts.ts), and the subjects (lever
+// rifle, Dust Wyrm) are the GLBs and skin files the tools/ generators write into sources/; the tin bandit is a
+// `world.creature` (generators/bandit.ts).
 // `wildshard build` runs `generate` (src/shard.config.ts declares it); `wildshard watch` reads its describe() and streams
 // the scene's parts to a page.
 import type { Shardfile } from '@wildshard/format/shardSchema';
@@ -11,6 +12,8 @@ import { buildBrasscap, CAMP_STAIR } from './world';
 import { sideDoorMover } from './sideDoor';
 import { groundY } from './terrain';
 import { WYRM_MOVES, wyrmSpots } from './wyrm';
+import { brasscapScripts, scriptModuleRows, withScripts } from './scripts';
+import { emitPlatformSections } from '@wildshard/sdk/platformSections';
 import decisionScripts from '../rows/sim/scripts.json' with { type: 'json' };
 import identity from '../identity.json' with { type: 'json' };
 import creatures from '../rows/actors/creatures.json' with { type: 'json' };
@@ -42,9 +45,9 @@ import traversal from '../rows/world/traversal.json' with { type: 'json' };
 import weather from '../rows/world/weather.json' with { type: 'json' };
 import authored from '../rows/files.json' with { type: 'json' };
 
-/** The subjects the authored rows name by hash (the three guns and the Dust Wyrm, with its skin file) and the sand ring's
- *  client script: authored bytes, not cooked. Their `files` rows are rows/files.json. */
-const SUBJECTS = ['sources/rifle.glb', 'sources/scattergun.glb', 'sources/long-rifle.glb', 'sources/wyrm.glb', 'sources/wyrm.skin.json', 'assets/wasm/sand.wasm'] as const;
+/** The subjects the authored rows name by hash (the three guns and the Dust Wyrm, with its skin file): authored bytes, not
+ *  cooked. Their `files` rows are rows/files.json. */
+const SUBJECTS = ['sources/rifle.glb', 'sources/scattergun.glb', 'sources/long-rifle.glb', 'sources/wyrm.glb', 'sources/wyrm.skin.json'] as const;
 
 /** QA43: a pitched props collider, since the scene's solid mesh helper lowers tilted boxes to their AABB. */
 function stairCollider(): NonNullable<Shardfile['props']>['colliders'][number] {
@@ -90,12 +93,18 @@ function gameplay(shard: Shardfile): Shardfile {
 // the Wyrm's decision script (behaviour/wyrm.as), the serpent moves it runs and the mound it leaps onto (CC26)
 const scene = defineShard(identity, buildBrasscap, { extend: gameplay, decisions: decisionScripts, moves: WYRM_MOVES, spots: wyrmSpots(groundY) });
 
-/** The scene's shardfile (with the Wyrm's decision script, moves and spot) plus the subjects' bytes. */
+/** The scene's shardfile (with the Wyrm's decision script, moves and spot) plus the subjects' bytes, and the gate and the
+ *  sand ring compiled for ABI v2 with their `sim/modules` contracts (WASM-HOST H13, generators/scripts.ts). */
 async function build(ctx: ProjectGenerationContext): Promise<GeneratedProject> {
   const subjects = await ctx.cached({ id: 'brasscap-subjects', inputs: SUBJECTS }, inputs => new Map([...inputs].map(([file, bytes]) => [file.replaceAll('/', '-'), bytes])));
-  const assets = new Map([...subjects.values()].map(bytes => [ctx.asset(bytes), bytes]));
+  const scripts = await brasscapScripts(ctx);
+  const assets = new Map([...subjects.values(), ...scripts.values()].map(bytes => [ctx.asset(bytes), bytes]));
   const product = await scene(ctx);
-  return { ...product, output: { ...product.output, assets } };
+  const platform = product.output.platform, modules = emitPlatformSections(new Map([['sim/modules', scriptModuleRows(scripts)]]));
+  if (platform?.sections.some(row => row.name === 'sim/modules') === true) throw new Error('Brasscap declares sim/modules once, for its own scripts');
+  const merged = platform === undefined ? modules : { sections: [...platform.sections, ...modules.sections].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+    files: new Map([...platform.files, ...modules.files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) };
+  return { shard: withScripts(product.shard, scripts), output: { ...product.output, platform: merged, assets } };
 }
 
 /** The generator `wildshard build` runs, with the scene shard's describe() and gameplay() for `wildshard watch`. */
