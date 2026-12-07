@@ -48,8 +48,11 @@ function mesa(b: Batch, cx: number, cz: number, w: number, d: number, h: number,
     const turn = ry + rr(-0.06, 0.06);
     place(f, ox, y + th / 2, oz, turn);
     // each tier's own solid, turned as it is drawn: one upright box for the whole mesa left the turned tiers' corners
-    // and the overhanging ledges outside it, and creatures walked into the visible rock (the first tier from y0)
-    if (opt.noCollide !== true) {
+    // and the overhanging ledges outside it, and creatures walked into the visible rock (the first tier from y0). A
+    // straight mesa is drawn unturned and keeps its one box (below): its tiers drift up to a metre, and the camp 2
+    // ledge's stair runs flush along its west face (test/stairs.test.ts)
+    const perTier = opt.noCollide !== true && opt.straight !== true;
+    if (perTier) {
       const foot = i === 0 ? y0 : y;
       col(ox, (foot + y + th) / 2, oz, cw / 2, (y + th - foot) / 2, cd / 2, turn);
     }
@@ -70,7 +73,7 @@ function mesa(b: Batch, cx: number, cz: number, w: number, d: number, h: number,
       const lg = facet(new THREE.BoxGeometry(lw, lh, ld, 2, 1, 2), 0.5, s + i * 5);
       const lx = ox + rr(-0.35, 0.35) * cw, lz = oz + rr(-0.35, 0.35) * cd;
       place(lg, lx, y + lh / 2 - 0.1, lz, ry);
-      if (opt.noCollide !== true) col(lx, y + lh / 2 - 0.1, lz, lw / 2, lh / 2, ld / 2, ry);
+      if (perTier) col(lx, y + lh / 2 - 0.1, lz, lw / 2, lh / 2, ld / 2, ry);
       paint(lg, BANDS[(i + s + 2) % BANDS.length] ?? PAL.rockA, 0.08, s);
       b.add(lg);
     }
@@ -79,6 +82,7 @@ function mesa(b: Batch, cx: number, cz: number, w: number, d: number, h: number,
     if (th0) { ox = cx; oz = cz; }
     ox += rr(-0.06, 0.06) * cw; oz += rr(-0.06, 0.06) * cd;
   }
+  if (opt.noCollide !== true && opt.straight === true) col(cx, (y0 + y) / 2, cz, w / 2, (y - y0) / 2, d / 2);
   return y;
 }
 
@@ -137,9 +141,12 @@ function canyon(part: THREE.Group): void {
     if (z < -56 && z > -70) continue;
     const r = rr(0.8, 2.6);
     const g = facet(new THREE.DodecahedronGeometry(r, 0), r * 0.3, i);
-    place(g, x, r * 0.3, z, rr(0, 6), 0, 0, 1, rr(0.5, 0.8), 1);
+    const turn = rr(0, 6), sy = rr(0.5, 0.8);
+    place(g, x, r * 0.3, z, turn, 0, 0, 1, sy, 1);
     paint(g, BANDS[i % 4] ?? PAL.rockA, 0.12, i);
     b.add(g);
+    // the rubble had no solid at all: creatures walking the wall feet went through stones up to 5 m across
+    col(x, r * 0.3, z, r * 0.85, r * sy * 0.9, r * 0.85, turn);
   }
   const m = b.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }));
   shadeRock(m.geometry);
