@@ -23,10 +23,11 @@ import { clouds, mesaSky, PAL, SUN_DIR } from './sky';
 import { Batch, box, cyl, facet, halo, hash, paint, place, rand, rr, seed, textTexture } from './util';
 import { SIDE_DOOR, sideDoorLook, sideWall } from './sideDoor';
 
-interface Box { x: number; y: number; z: number; hx: number; hy: number; hz: number }
+interface Box { x: number; y: number; z: number; hx: number; hy: number; hz: number; ry: number }
 /** The cleanroom's collider list, filled while a build runs (a fresh list per build: watch reruns it on every save). */
 let colliders: Box[] = [];
-const col = (x: number, y: number, z: number, hx: number, hy: number, hz: number): void => { colliders.push({ x, y, z, hx, hy, hz }); };
+/** One solid box, turned `ry` about y as the drawn part it stands for is turned (else bodies walk into its corners). */
+const col = (x: number, y: number, z: number, hx: number, hy: number, hz: number, ry = 0): void => { colliders.push({ x, y, z, hx, hy, hz, ry }); };
 export const CAMP_STAIR = { x: 9.3, halfWidth: 0.7, tread: 0.5, steps: 20, firstZ: -23.5, landingY: 6 } as const;
 
 // A stepped, strata-banded mesa block.
@@ -35,14 +36,23 @@ interface MesaOptions { tiers?: number; y0?: number; ry?: number; straight?: boo
 function mesa(b: Batch, cx: number, cz: number, w: number, d: number, h: number, s = 1, opt: MesaOptions = {}): number {
   seed(s * 97 + 11);
   const tiers = opt.tiers ?? (4 + Math.floor(rand() * 4));
-  let y = opt.y0 ?? -0.5, cw = w, cd = d, ox = cx, oz = cz;
+  // the solid starts at the drawn foot (y0, -0.5 by default), so a ledge holds bodies where it shows
+  const y0 = opt.y0 ?? -0.5;
+  let y = y0, cw = w, cd = d, ox = cx, oz = cz;
   const ry = opt.ry ?? rr(-0.25, 0.25);
   for (let i = 0; i < tiers; i++) {
     const th = opt.straight === true ? h / tiers : (h / tiers) * rr(0.6, 1.4);
     const step = opt.noCollide === true ? 9 : 3;
     const sw = Math.max(2, Math.round(cw / step)), sd = Math.max(2, Math.round(cd / step));
     const f = facet(new THREE.BoxGeometry(cw, th, cd, sw, 1, sd), Math.min(cw, cd) * 0.05 + 0.35, s * 13 + i);
-    place(f, ox, y + th / 2, oz, ry + rr(-0.06, 0.06));
+    const turn = ry + rr(-0.06, 0.06);
+    place(f, ox, y + th / 2, oz, turn);
+    // each tier's own solid, turned as it is drawn: one upright box for the whole mesa left the turned tiers' corners
+    // and the overhanging ledges outside it, and creatures walked into the visible rock (the first tier from y0)
+    if (opt.noCollide !== true) {
+      const foot = i === 0 ? y0 : y;
+      col(ox, (foot + y + th) / 2, oz, cw / 2, (y + th - foot) / 2, cd / 2, turn);
+    }
     paint(f, BANDS[(i + s) % BANDS.length] ?? PAL.rockA, 0.08, s + i);
     b.add(f);
     y += th;
@@ -56,8 +66,11 @@ function mesa(b: Batch, cx: number, cz: number, w: number, d: number, h: number,
     if (rand() < 0.5) {
       const lw = cw * rr(0.2, 0.45);
       const lh = rr(0.5, 1.2);
-      const lg = facet(new THREE.BoxGeometry(lw, lh, cd * rr(0.2, 0.4), 2, 1, 2), 0.5, s + i * 5);
-      place(lg, ox + rr(-0.35, 0.35) * cw, y + lh / 2 - 0.1, oz + rr(-0.35, 0.35) * cd, ry);
+      const ld = cd * rr(0.2, 0.4);
+      const lg = facet(new THREE.BoxGeometry(lw, lh, ld, 2, 1, 2), 0.5, s + i * 5);
+      const lx = ox + rr(-0.35, 0.35) * cw, lz = oz + rr(-0.35, 0.35) * cd;
+      place(lg, lx, y + lh / 2 - 0.1, lz, ry);
+      if (opt.noCollide !== true) col(lx, y + lh / 2 - 0.1, lz, lw / 2, lh / 2, ld / 2, ry);
       paint(lg, BANDS[(i + s + 2) % BANDS.length] ?? PAL.rockA, 0.08, s);
       b.add(lg);
     }
@@ -66,9 +79,6 @@ function mesa(b: Batch, cx: number, cz: number, w: number, d: number, h: number,
     if (th0) { ox = cx; oz = cz; }
     ox += rr(-0.06, 0.06) * cw; oz += rr(-0.06, 0.06) * cd;
   }
-  // the solid is the drawn block: from its foot (y0, -0.5 by default) to its drawn top, so a ledge holds bodies where it shows
-  const y0 = opt.y0 ?? -0.5;
-  if (opt.noCollide !== true) col(cx, (y0 + y) / 2, cz, w / 2, (y - y0) / 2, d / 2);
   return y;
 }
 
@@ -185,7 +195,7 @@ function crate(b: Batch, x: number, z: number, y = 0, s = 0.8, ry = 0): void {
     b.add(place(box(az === 0 ? e : s + 0.04, e, az === 0 ? s + 0.04 : e, PAL.woodDark, ax * s / 2, s - e / 2, az * s / 2), x, y, z, ry));
     b.add(place(box(az === 0 ? e : s + 0.04, e, az === 0 ? s + 0.04 : e, PAL.woodDark, ax * s / 2, e / 2, az * s / 2), x, y, z, ry));
   }
-  col(x, y + s / 2, z, s / 2, s / 2, s / 2);
+  col(x, y + s / 2, z, s / 2, s / 2, s / 2, ry);
 }
 export function cactus(b: Batch, x: number, z: number, h = 3.2, s = 1): void {
   seed(Math.round(x * 31 + z * 17));
@@ -204,10 +214,12 @@ export function cactus(b: Batch, x: number, z: number, h = 3.2, s = 1): void {
 }
 function rock(b: Batch, x: number, z: number, r: number, s: number): void {
   const g = facet(new THREE.DodecahedronGeometry(r, 0), r * 0.35, s);
-  place(g, x, groundY(x, z) + r * 0.25, z, s, 0, 0, 1, rr(0.55, 0.8), rr(0.8, 1.2));
+  const sy = rr(0.55, 0.8), sz = rr(0.8, 1.2);
+  place(g, x, groundY(x, z) + r * 0.25, z, s, 0, 0, 1, sy, sz);
   paint(g, [PAL.rockB, PAL.rockD, PAL.rockA][s % 3] ?? PAL.rockB, 0.14, s);
   b.add(g);
-  if (r > 0.8) col(x, r * 0.3, z, r * 0.8, r * 0.5, r * 0.8);
+  // turned and stretched as the stone is drawn (it was an upright r * 0.8 box)
+  if (r > 0.8) col(x, r * 0.3, z, r * 0.9, r * 0.5, r * 0.9 * sz, s);
 }
 function fence(b: Batch, x0: number, z0: number, x1: number, z1: number): void {
   const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2.2));
@@ -527,13 +539,18 @@ export function buildBrasscap(world: ShardWorld): void {
   const hidden = new THREE.MeshBasicMaterial(), unit = new THREE.BoxGeometry(1, 1, 1);
   // TC-B7b: the side door, drawn as the props panel of its mover's id and posed by the server's mover
   world.part('side-door', (part) => { part.add(sideDoorLook()); }, { panel: SIDE_DOOR });
-  world.part('colliders', (part) => {
-    for (const c of colliders) {
-      const m = new THREE.Mesh(unit, hidden);
-      m.position.set(c.x, c.y, c.z); m.scale.set(c.hx * 2, c.hy * 2, c.hz * 2); m.visible = false;
-      part.add(solid(m));
-    }
-  });
+  // one part holds at most 256 solids (the shard file's per-part shape cap): the turned mesa tiers fill more, so the
+  // list goes out in parts of 256, `colliders`, `colliders-2`, ...
+  const PART_SOLIDS = 256;
+  for (let at = 0; at < colliders.length; at += PART_SOLIDS) {
+    world.part(at === 0 ? 'colliders' : `colliders-${String(at / PART_SOLIDS + 1)}`, (part) => {
+      for (const c of colliders.slice(at, at + PART_SOLIDS)) {
+        const m = new THREE.Mesh(unit, hidden);
+        m.position.set(c.x, c.y, c.z); m.rotation.y = c.ry; m.scale.set(c.hx * 2, c.hy * 2, c.hz * 2); m.visible = false;
+        part.add(solid(m));
+      }
+    });
+  }
   // Sheriff Brass on the porch deck (top 0.25 m), facing the spawn: the quest giver (rows/npcs/sheriff.json, TC-B6)
   // (panel `brasscap.sheriff`: the talk's `figure`, so the engine draws no stand-in beside him)
   world.part('folk', (part) => {
