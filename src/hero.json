@@ -1,11 +1,11 @@
 {
-  "content": "b7b249ace725982225a2e5bb8c883660d7dc6a6b638b7ee37dab595020b79702",
-  "captured": "2026-12-06T18:33:22.787Z",
-  "base": "http://127.0.0.1:57496",
+  "content": "d38f8957f09b950ce1ffc3876c7cd68e0c10fec4a01f76877a0863c9f4a38ff3",
+  "captured": "2026-12-07T03:21:58.457Z",
+  "base": "http://127.0.0.1:56736",
   "card": {
-    "thumbs/brasscap-mesa.jpg": "182517ed6c7847a55a019af5d7014c3b14138141de4f1b38a7967865eda47bb0",
-    "thumbs/brasscap-mesa-portrait.jpg": "1b262c2b66f0d55b206e56c28b04415246ee665f7d35f5c459b66431cb5e6f25",
-    "thumbs/brasscap-mesa-landscape.jpg": "21f36d68ca4873c5c33ad4968c1f7769d52f70637537355552aae7b1036e906c"
+    "thumbs/brasscap-mesa.jpg": "0436176a8b50e998e4733ba9028003426eb921ffb8322149122fc4129796ed34",
+    "thumbs/brasscap-mesa-portrait.jpg": "45b69158f7c72d923be418a7b684e0476e669a9855828b94144ad60e3a49b97b",
+    "thumbs/brasscap-mesa-landscape.jpg": "cfab339a892db284c2e1638420f764648ec1698c555fca6f6c812da40a1f4a0f"
   },
-  "look": "9beb12f40b8c664bf923ee43a550e62d9d6eacc888ed47e64022d114aa5ae1c9"
+  "look": "42fb29a4cdfbce6bc23b41a7d566be0802fad957afaed0141a310f271783a017"
 }
