@@ -1,6 +1,6 @@
 {
   "name": "@wildshard/shard-brasscap",
-  "version": "0.0.0",
+  "version": "0.5.22",
   "private": true,
   "description": "Brasscap Mesa: a Wildshard shard.",
   "type": "module",
